@@ -1,0 +1,495 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{url}
+\usepackage{fvextra}
+
+\title{AI-Assisted Local Compilation of QFT Benchmarks to an IBM Falcon 27 Heavy-Hex Target}
+
+\author{%
+\IEEEauthorblockN{Christopher Solanilla}
+\IEEEauthorblockA{Department of Computer Science\\
+University of Central Florida\\
+Orlando, FL, USA}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This project evaluates how three AI models (ChatGPT/OpenCode, Claude, and Gemini) perform on a practical compilation task: transpiling OpenQASM circuits so they satisfy a target device's native gate set and coupling constraints. I used six Quantum Fourier Transform (QFT) benchmark circuits (5, 10, and 15 qubits) and a manually specified IBM Falcon 27-qubit heavy-hex connectivity graph with basis gates $\{\mathrm{rz},\mathrm{sx},\mathrm{x},\mathrm{cx}\}$. Each model produced a Python implementation using Qiskit transpilation without any IBM Runtime or account access. I compare the resulting scripts, outputs (QASM and circuit images), and compiled metrics such as depth and CNOT count.
+\end{abstract}
+
+\begin{IEEEkeywords}
+quantum compilation, Qiskit transpiler, heavy-hex, coupling map, Quantum Fourier Transform, AI-assisted programming
+\end{IEEEkeywords}
+
+\section{Introduction}
+The point of this final project was not just to ``get working code,'' but to see how far prompt engineering can push different AI models on a real quantum software task. My focus is \textbf{compilation}, so I framed the task as: take OpenQASM circuits and compile them into a form that could run on a specific target device by respecting its constraints.
+
+I tested three models (ChatGPT/OpenCode, Claude, and Gemini). In workflow order, I prompted ChatGPT/OpenCode first. Then I used the web UIs for Gemini and Claude, which pushed me to ask for a CLI-style tool (since I could not easily ``run code in-place'' inside those interfaces). For convenience, the Claude run reused the same Python virtual environment that had already been set up for the Gemini run.
+
+\section{Hardware Constraints (Compilation Rules)}
+For this compilation task, ``hardware constraints'' means the compiled circuit must respect:
+
+\begin{enumerate}
+\item \textbf{Connectivity (coupling map).} Two-qubit operations (CNOT) can only be placed on connected qubit pairs. The target is an IBM-style 27-qubit heavy-hex graph, represented as an edge list over qubits $0$ through $26$.
+\item \textbf{Native basis gates.} The allowed basis gates are:
+\begin{equation}
+\{\mathrm{rz},\mathrm{sx},\mathrm{x},\mathrm{cx}\}.
+\end{equation}
+All other operations must be decomposed into this basis.
+\item \textbf{Qubit budget.} Input circuits must use $\le 27$ logical qubits.
+\end{enumerate}
+
+I performed only \emph{local} compilation (no online backend, no IBM Runtime, no calibration data).
+
+\section{Task Definition}
+Given six QASM circuits, compile each to the Falcon-27-like target using Qiskit's \texttt{transpile} with \texttt{optimization\_level=3}. For each circuit, produce:
+
+\begin{enumerate}
+\item An image of the original circuit.
+\item An image of the transpiled circuit.
+\item A transpiled OpenQASM 3 output file.
+\item Printed or recorded metrics: qubit count, depth, operation counts, and number of CNOT gates after transpilation.
+\end{enumerate}
+
+\section{Experimental Setup}
+All three solutions used the same target information from \texttt{ibm27HeavyHexEdges.py}: an edge list and basis gate list. The same six QFT benchmark circuits from the project root were used as inputs.
+
+Each model produced a separate implementation in its own directory:
+
+\begin{itemize}
+\item Claude: \texttt{claudeWorkHere/compile\_falcon27.py}
+\item Gemini: \texttt{geminiWorkHere/compile\_falcon27.py}
+\item ChatGPT/OpenCode: \texttt{chatGptWorkHere/transpile\_falcon27\_all.py}
+\end{itemize}
+
+\section{Baseline: Original Yorktown Script}
+Before using the AI models, I already had a working reference script (\texttt{graphCircuit.py}) that transpiled a \emph{single} input circuit to a small IBM-style device. In short, it:
+
+\begin{enumerate}
+\item Loads one QASM file from \texttt{sys.argv[1]}.
+\item Draws and saves the original circuit.
+\item Transpiles with a small coupling map and basis gates \texttt{["u3", "cx"]}.
+\item Draws and saves the transpiled circuit and dumps QASM.
+\end{enumerate}
+
+This baseline was useful because it established a minimum end-to-end pipeline (load $\rightarrow$ draw $\rightarrow$ transpile $\rightarrow$ draw $\rightarrow$ save), but it did not cover a larger 27-qubit heavy-hex target, batch processing, filename sanitization for spaces, or consolidated metrics.
+
+More importantly, \texttt{graphCircuit.py} reflects the kinds of tradeoffs that show up in hand-written ``first working'' code:
+
+\begin{itemize}
+\item \textbf{Target mismatch.} It uses a tiny 5-qubit coupling map and \texttt{basis\_gates=["u3","cx"]}, which does not match the Falcon-27 basis gate target in this project.
+\item \textbf{Limited robustness.} It assumes \texttt{sys.argv[1]} exists, does not reject oversized circuits, and provides no structured error reporting.
+\item \textbf{Output hygiene.} It writes filenames that embed the raw input path (including spaces), and it does not separate outputs into a clean folder.
+\item \textbf{Reproducibility and comparability.} It does not record depth/CX counts or operation counts, and it does not set a transpiler seed.
+\item \textbf{Visualization assumptions.} It calls \texttt{qc.draw("mpl")} directly, which can fail depending on local visualization dependencies.
+\end{itemize}
+
+I used this baseline as a reference for the pipeline shape, but not as a comparable implementation for Falcon-27 metrics.
+
+\section{Implementation Comparison}
+This section focuses on the engineering differences that mattered.
+
+\subsection{Prompt-driven design differences}
+The Claude and Gemini prompts asked for a general command-line tool that can process arbitrary \texttt{*.qasm} sets and emit a CSV summary. The ChatGPT/OpenCode prompt asked for a fixed script that processes exactly six known files while obeying a strict ``only write inside my directory'' constraint.
+
+As a result, Claude/Gemini produced CLI utilities and CSV summaries, while ChatGPT/OpenCode produced a batch script tailored to the assignment inputs.
+
+\subsection{Coupling map construction}
+This was the main technical differentiator.
+
+\begin{itemize}
+\item Claude and Gemini explicitly make the coupling map \textbf{bidirectional} by adding both $(a,b)$ and $(b,a)$ for each edge.
+\item ChatGPT/OpenCode passed the edge list directly into \texttt{CouplingMap(ibm27HeavyHexEdges)}, which effectively behaves as a \textbf{directed} set of allowed CNOT directions.
+\end{itemize}
+
+In a routing-heavy benchmark like QFT, a more restrictive (directed) coupling constraint can increase SWAP overhead and inflate depth.
+
+\subsection{Images and reliability}
+Gemini and ChatGPT/OpenCode produced PNG images for all circuits in this repo snapshot. Claude's implementation included image generation guarded by \texttt{try/except} (so the script would not crash if visualization dependencies were missing), but its output directory contained no images, suggesting the visualization step failed at runtime.
+
+This is an example of an LLM-generated script being ``defensively written'' but still failing a deliverable: in a timed run, Claude's script consistently raised \texttt{QuantumCircuit.draw() got an unexpected keyword argument 'title'}, so it skipped image generation. The script continued and still produced QASM and a summary CSV, but the missing images reduce the completeness of the deliverable.
+
+\subsection{Outputs and reporting}
+Claude produced the most structured reporting (CSV with status and errors). Gemini also produced a summary CSV, but with fewer failure diagnostics. ChatGPT/OpenCode printed the requested metrics to stdout and cleaned its output directory each run, but did not produce a CSV.
+
+\section{Results}
+Table~\ref{tab:results} compares transpiled depth and CNOT count for all six circuits. Claude results are read from \texttt{summary.csv}, Gemini results from \texttt{compilation\_summary.csv}, and ChatGPT/OpenCode results from its console output.
+
+I also added simple figures to make the comparison easier to digest. Fig.~\ref{fig:depthcx} shows depth and CNOT counts side-by-side. Fig.~\ref{fig:runtime} shows end-to-end runtime for processing the same six circuits (this includes image generation time). Fig.~\ref{fig:loc} shows rough script size.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/depth_and_cx.png}
+\caption{Transpiled depth and CX counts for all six circuits.}
+\label{fig:depthcx}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/runtime_seconds.png}
+\caption{End-to-end runtime to process six circuits. This includes circuit drawing. Claude's run is not directly comparable because its image drawing failed immediately due to a \texttt{draw()} API mismatch, which made its run much faster and can visually ``skew'' the runtime comparison if interpreted as transpilation performance.}
+\label{fig:runtime}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/loc.png}
+\caption{Approximate script size (total lines).}
+\label{fig:loc}
+\end{figure}
+
+\begin{table}[t]
+\caption{Transpiled Depth and CNOT Count (Optimization Level 3)}
+\label{tab:results}
+\centering
+\scriptsize
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\columnwidth}{@{}X r r r r r r@{}}
+\toprule
+\textbf{Circuit} & \textbf{C d} & \textbf{C cx} & \textbf{G d} & \textbf{G cx} & \textbf{O d} & \textbf{O cx}\\
+\midrule
+0\_QFT5qubit & 118 & 62 & 118 & 62 & 173 & 62\\
+1\_QFT5qubit & 118 & 62 & 118 & 62 & 171 & 62\\
+QFT\_10\_c0 & 585 & 398 & 585 & 398 & 1038 & 441\\
+QFT\_10\_c1 & 585 & 398 & 585 & 398 & 1013 & 444\\
+QFT\_15\_c0 & 1451 & 1254 & 1451 & 1254 & 2803 & 1249\\
+QFT\_15\_c1 & 1451 & 1254 & 1451 & 1254 & 2794 & 1294\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Legend: Claude (C), Gemini (G), OpenCode/ChatGPT (O), depth (d), CNOT count (cx). Names were shortened for table fit.
+
+\section{Discussion}
+Two observations stood out.
+
+\subsection{Bidirectional coupling matters}
+Claude and Gemini match exactly on depth and CNOT count, which is consistent with both using a bidirectional coupling map and similar transpiler defaults. OpenCode/ChatGPT produced substantially larger depths on 10- and 15-qubit circuits. The simplest explanation is that its coupling map was not made explicitly bidirectional, so the transpiler had fewer legal placements for two-qubit gates and paid extra routing overhead.
+
+This is a concrete example of how a small modeling choice (directed vs.
+bidirectional connectivity) can dominate results in routing-heavy circuits like QFT. It is also an example of why AI-generated code needs review: the OpenCode/ChatGPT script ``worked'' and produced outputs, but it likely implemented a stricter hardware constraint than intended.
+
+\subsection{AI strengths were different}
+Claude tended to produce the most ``production-like'' script structure (CLI, CSV logging, defensive programming). Gemini produced a shorter implementation that still met most deliverables (including images). OpenCode/ChatGPT followed the strict directory constraint and produced reliable images by forcing headless matplotlib, but it sacrificed CLI usability and some reporting structure.
+
+However, I found that the same traits that make an output look ``production-like'' can hide noncompliance:
+
+\begin{itemize}
+\item \textbf{Claude: incomplete deliverables.} The script was resilient (it continued on errors), but it silently failed to generate required PNG images due to a \texttt{draw()} argument mismatch. That also invalidates using its runtime as a fair performance datapoint.
+\item \textbf{Unrequested or ill-advised behavior.} Some generated scripts made choices I did not explicitly ask for (e.g., cleaning output folders unconditionally, choosing a specific transpiler seed, or adding extra command-line features). These choices are not always wrong, but they can change reproducibility, overwrite prior data, or distract from the assignment requirements.
+\item \textbf{Metrics and figures require skepticism.} Since I derived tables/figures from the scripts' outputs, any missing step (like Claude's images) or mismodeled constraint (like directed coupling) can make comparisons look more meaningful than they actually are.
+\end{itemize}
+
+\section{Conclusion}
+All three AI models successfully generated local Qiskit-based compilation pipelines for an IBM Falcon 27 heavy-hex style target. The main quality difference came from how the coupling map was modeled: bidirectional connectivity produced significantly smaller compiled depth on QFT circuits. In terms of engineering quality, I found that ``working'' code is not enough: small API mismatches (Claude image generation) and subtle modeling decisions (directed coupling) can materially change results and even distort figures if I do not validate each deliverable.
+
+For a final deliverable, the most complete approach would merge Claude's CLI+CSV reporting with Gemini/OpenCode's more reliable image generation, ensure the coupling map is treated bidirectionally, and explicitly document any noncompliance or missing outputs.
+
+\appendices
+\section{LLM Prompts Used}
+To make the AI-assisted workflow auditable, I include the full prompts used to generate each implementation.
+
+\subsection{ChatGPT/OpenCode Prompt}
+\begin{Verbatim}[fontsize=\scriptsize,breaklines=true]
+You are working inside my project directory:
+~/quantumProjectPaper
+I have existing code in graphCircuit.py that loads a QASM 3 file, draws the original circuit, transpiles it to IBM Q Yorktown, draws the transpiled circuit, and saves the final transpiled circuit as QASM.
+I now want you to make your own implementation for a larger IBM-style target: IBM Falcon 27-qubit heavy-hex hardware.
+Important files already in this directory:
+graphCircuit.py — my old Yorktown version. Use it as reference only.
+ibm27HeavyHexEdges.py — contains the Falcon 27 connectivity graph and basis gates. Import from this file instead of rewriting the graph manually.
+Six QFT benchmark circuits:
+Quantum Fourier Transform_10qubits_circuit0.qasm
+Quantum Fourier Transform_10qubits_circuit1.qasm
+Quantum Fourier Transform_15qubits_circuit0.qasm
+Quantum Fourier Transform_15qubits_circuit1.qasm
+0_QFT5qubit.qasm
+1_QFT5qubit.qasm
+Your task:
+Create a Python script that transpiles all six of these circuits to the Falcon 27 target hardware.
+You must work only inside your own directory:
+chatGptWorkHere/
+Do not edit files outside that directory except for reading input files from the parent project directory. If the directory does not exist, create it.
+Requirements:
+Create a new Python script inside chatGptWorkHere/.
+The script should load each of the six QASM files from the parent directory.
+The script should use the Falcon 27 coupling map and basis gates from ../ibm27HeavyHexEdges.py.
+The script should transpile each circuit using Qiskit’s transpile.
+Use optimization_level=3.
+Save an image of the original circuit.
+Save an image of the transpiled circuit.
+Save the transpiled circuit as a QASM 3 file.
+Print useful metrics for each circuit:
+original circuit depth
+original operation counts
+transpiled circuit depth
+transpiled operation counts
+number of qubits
+number of CX gates after transpilation
+Put all generated outputs in a clean output folder inside chatGptWorkHere/, such as:
+chatGptWorkHere/falcon27_outputs/
+Please make the filenames readable and safe. The input filenames have spaces, so make sure your output filenames do not break because of spaces.
+Do not rely on IBM Runtime or real IBM account access. This should be a local transpilation target using the provided coupling graph and basis gates.
+Before writing code, inspect ibm27HeavyHexEdges.py to see the exact variable names it provides.
+After writing the script, run it on the six circuits and confirm that the output files were created. If there are errors, fix them.
+At the end, give me a short summary of:
+what script you created
+how to run it
+what output folder it uses
+whether all six circuits transpiled successfully
+\end{Verbatim}
+
+\subsection{Gemini Prompt}
+\begin{Verbatim}[fontsize=\scriptsize,breaklines=true]
+I am working on a Qiskit project where I want to transpile QASM 3 circuits to a manually defined IBM Falcon 27-qubit heavy-hex target.
+Please produce one complete Python file that I can save as:
+compile_falcon27.py
+The script should be a CLI tool that can compile either:
+
+specific .qasm files passed on the command line, or
+all .qasm files in the current directory if no input files are passed.
+The target hardware is manually defined in a file named:
+ibm27HeavyHexEdges.py
+That file contains:
+
+ibm27HeavyHexEdges = [
+    [0, 1],
+    [1, 2],
+    [1, 4],
+    [2, 3],
+    [3, 5],
+    [4, 7],
+    [5, 8],
+    [6, 7],
+    [7, 10],
+    [8, 9],
+    [8, 11],
+    [10, 12],
+    [11, 14],
+    [12, 13],
+    [12, 15],
+    [13, 14],
+    [14, 16],
+    [15, 18],
+    [16, 19],
+    [17, 18],
+    [18, 21],
+    [19, 20],
+    [19, 22],
+    [21, 23],
+    [22, 25],
+    [23, 24],
+    [24, 25],
+    [25, 26],
+]
+
+basis_gates = ["rz", "sx", "x", "cx"]
+The Python script should import those two variables from ibm27HeavyHexEdges.py.
+Important requirements:
+
+Use Qiskit.
+Load QASM 3 files using qiskit.qasm3.load.
+Build a CouplingMap from ibm27HeavyHexEdges.
+Make the coupling map bidirectional by adding reverse edges.
+Transpile using:
+transpile(
+    circuit,
+    coupling_map=coupling_map,
+    basis_gates=basis_gates,
+    optimization_level=3,
+)
+Reject circuits with more than 27 qubits and print a clear error message.
+Save outputs into a folder named:
+falcon27_outputs/
+For each input circuit, save:
+an original circuit image as PNG
+a transpiled circuit image as PNG
+the transpiled circuit as QASM 3
+a text file or CSV row containing metrics
+Print useful metrics for each circuit:
+input filename
+number of qubits
+original depth
+original operation counts
+transpiled depth
+transpiled operation counts
+number of CX gates after transpilation
+Make output filenames safe even if the input QASM filenames contain spaces, such as:
+Quantum Fourier Transform_15qubits_circuit0.qasm
+The script should support CLI usage like:
+python compile_falcon27.py
+python compile_falcon27.py 0_QFT5qubit.qasm 1_QFT5qubit.qasm
+python compile_falcon27.py "Quantum Fourier Transform_15qubits_circuit0.qasm"
+python compile_falcon27.py --output my_outputs *.qasm
+Include helpful comments, but keep the code clean.
+Do not use IBM Runtime, fake backends, or online IBM account access. This should be fully local and based only on the manually defined connectivity graph and basis gates.
+Please include the full code in one Python code block.
+After the code, briefly explain how to run it.
+\end{Verbatim}
+
+\subsection{Claude Prompt}
+\begin{Verbatim}[fontsize=\scriptsize,breaklines=true]
+I am working on a Qiskit project where I want to transpile QASM 3 circuits to a manually defined IBM Falcon 27-qubit heavy-hex target.
+
+Please provide one complete Python script named:
+
+`compile_falcon27.py`
+
+The script should be a CLI tool.
+
+It should compile either:
+
+1. specific `.qasm` files passed as command-line arguments, or
+2. all `.qasm` files in the current directory if no input files are passed.
+
+The target hardware config is stored in a local file named:
+
+`ibm27HeavyHexEdges.py`
+
+That file provides:
+
+```python
+ibm27HeavyHexEdges = [
+    [0, 1],
+    [1, 2],
+    [1, 4],
+    [2, 3],
+    [3, 5],
+    [4, 7],
+    [5, 8],
+    [6, 7],
+    [7, 10],
+    [8, 9],
+    [8, 11],
+    [10, 12],
+    [11, 14],
+    [12, 13],
+    [12, 15],
+    [13, 14],
+    [14, 16],
+    [15, 18],
+    [16, 19],
+    [17, 18],
+    [18, 21],
+    [19, 20],
+    [19, 22],
+    [21, 23],
+    [22, 25],
+    [23, 24],
+    [24, 25],
+    [25, 26],
+]
+
+basis_gates = ["rz", "sx", "x", "cx"]
+```
+
+The script should import `ibm27HeavyHexEdges` and `basis_gates` from that file.
+
+Core requirements:
+
+1. Use Qiskit.
+2. Load input files using `qiskit.qasm3.load()`.
+3. Save transpiled circuits using `qiskit.qasm3.dump()`.
+4. Build a bidirectional `CouplingMap` from `ibm27HeavyHexEdges`.
+5. Make sure all 27 physical qubits, numbered `0` through `26`, exist in the coupling map. Avoid Qiskit `IndexError` issues from missing physical qubits.
+6. Transpile with:
+
+```python
+transpile(
+    circuit,
+    coupling_map=coupling_map,
+    basis_gates=basis_gates,
+    optimization_level=3,
+    seed_transpiler=42,
+)
+```
+
+7. Reject any circuit with more than 27 qubits and print a clear error message instead of crashing.
+8. Do not use IBM Runtime, fake backends, online account access, or cloud connectivity. This should be fully local.
+
+CLI requirements:
+
+1. If the user runs:
+
+```bash
+python compile_falcon27.py
+```
+
+then process all `.qasm` files in the current directory.
+
+2. If the user runs:
+
+```bash
+python compile_falcon27.py file1.qasm file2.qasm
+```
+
+then process only those files.
+
+3. Support an optional output flag:
+
+```bash
+python compile_falcon27.py --output falcon27_outputs file1.qasm
+```
+
+4. Default output folder should be:
+
+```text
+falcon27_outputs/
+```
+
+Output requirements:
+
+For each input circuit, save:
+
+1. PNG image of the original circuit.
+2. PNG image of the transpiled circuit.
+3. Transpiled QASM 3 file.
+4. Metrics in a summary CSV file.
+
+For PNG generation, use Qiskit’s Matplotlib drawing output, but wrap drawing in `try/except` so the script does not crash if visualization dependencies such as `matplotlib` or `pylatexenc` are missing.
+
+The summary CSV should include one row per circuit with:
+
+* input filename
+* qubit count
+* original depth
+* original operation counts
+* transpiled depth
+* transpiled operation counts
+* final CX count
+* output QASM filename
+* whether compilation succeeded or failed
+* error message if it failed
+
+Handle filenames with spaces safely. For example:
+
+```text
+Quantum Fourier Transform_15qubits_circuit0.qasm
+```
+
+should not break the script or produce messy output filenames. Sanitize output filenames into safe names.
+
+Please include helpful comments, but keep the code clean and readable.
+
+Return the full `compile_falcon27.py` code in one Python code block, then briefly explain how to run it.
+\end{Verbatim}
+
+\begin{thebibliography}{00}
+\bibitem{qiskit}
+Qiskit contributors, ``Qiskit,'' 2026. [Online]. Available: \url{https://qiskit.org/}
+
+\bibitem{heavyhex}
+IBM Quantum, ``Heavy-hex lattice,'' 2026. [Online]. Available: \url{https://www.ibm.com/quantum}
+\end{thebibliography}
+
+\end{document}

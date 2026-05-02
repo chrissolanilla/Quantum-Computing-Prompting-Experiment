@@ -1,0 +1,32 @@
+
+--- Processing: 0_QFT5qubit.qasm ---
+  Input Qubits: 5
+  Transpiled Depth: 118
+  Final CX Count: 62
+
+--- Processing: 1_QFT5qubit.qasm ---
+  Input Qubits: 5
+  Transpiled Depth: 118
+  Final CX Count: 62
+
+--- Processing: Quantum Fourier Transform_10qubits_circuit0.qasm ---
+  Input Qubits: 10
+  Transpiled Depth: 585
+  Final CX Count: 398
+
+--- Processing: Quantum Fourier Transform_10qubits_circuit1.qasm ---
+  Input Qubits: 10
+  Transpiled Depth: 585
+  Final CX Count: 398
+
+--- Processing: Quantum Fourier Transform_15qubits_circuit0.qasm ---
+  Input Qubits: 15
+  Transpiled Depth: 1451
+  Final CX Count: 1254
+
+--- Processing: Quantum Fourier Transform_15qubits_circuit1.qasm ---
+  Input Qubits: 15
+  Transpiled Depth: 1451
+  Final CX Count: 1254
+
+Processing complete. Summary saved to falcon27_outputs_time_run_rootvenv/compilation_summary.csv

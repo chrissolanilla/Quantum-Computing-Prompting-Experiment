@@ -1,0 +1,144 @@
+I am working on a Qiskit project where I want to transpile QASM 3 circuits to a manually defined IBM Falcon 27-qubit heavy-hex target.
+
+Please provide one complete Python script named:
+
+`compile_falcon27.py`
+
+The script should be a CLI tool.
+
+It should compile either:
+
+1. specific `.qasm` files passed as command-line arguments, or
+2. all `.qasm` files in the current directory if no input files are passed.
+
+The target hardware config is stored in a local file named:
+
+`ibm27HeavyHexEdges.py`
+
+That file provides:
+
+```python
+ibm27HeavyHexEdges = [
+    [0, 1],
+    [1, 2],
+    [1, 4],
+    [2, 3],
+    [3, 5],
+    [4, 7],
+    [5, 8],
+    [6, 7],
+    [7, 10],
+    [8, 9],
+    [8, 11],
+    [10, 12],
+    [11, 14],
+    [12, 13],
+    [12, 15],
+    [13, 14],
+    [14, 16],
+    [15, 18],
+    [16, 19],
+    [17, 18],
+    [18, 21],
+    [19, 20],
+    [19, 22],
+    [21, 23],
+    [22, 25],
+    [23, 24],
+    [24, 25],
+    [25, 26],
+]
+
+basis_gates = ["rz", "sx", "x", "cx"]
+```
+
+The script should import `ibm27HeavyHexEdges` and `basis_gates` from that file.
+
+Core requirements:
+
+1. Use Qiskit.
+2. Load input files using `qiskit.qasm3.load()`.
+3. Save transpiled circuits using `qiskit.qasm3.dump()`.
+4. Build a bidirectional `CouplingMap` from `ibm27HeavyHexEdges`.
+5. Make sure all 27 physical qubits, numbered `0` through `26`, exist in the coupling map. Avoid Qiskit `IndexError` issues from missing physical qubits.
+6. Transpile with:
+
+```python
+transpile(
+    circuit,
+    coupling_map=coupling_map,
+    basis_gates=basis_gates,
+    optimization_level=3,
+    seed_transpiler=42,
+)
+```
+
+7. Reject any circuit with more than 27 qubits and print a clear error message instead of crashing.
+8. Do not use IBM Runtime, fake backends, online account access, or cloud connectivity. This should be fully local.
+
+CLI requirements:
+
+1. If the user runs:
+
+```bash
+python compile_falcon27.py
+```
+
+then process all `.qasm` files in the current directory.
+
+2. If the user runs:
+
+```bash
+python compile_falcon27.py file1.qasm file2.qasm
+```
+
+then process only those files.
+
+3. Support an optional output flag:
+
+```bash
+python compile_falcon27.py --output falcon27_outputs file1.qasm
+```
+
+4. Default output folder should be:
+
+```text
+falcon27_outputs/
+```
+
+Output requirements:
+
+For each input circuit, save:
+
+1. PNG image of the original circuit.
+2. PNG image of the transpiled circuit.
+3. Transpiled QASM 3 file.
+4. Metrics in a summary CSV file.
+
+For PNG generation, use Qiskit’s Matplotlib drawing output, but wrap drawing in `try/except` so the script does not crash if visualization dependencies such as `matplotlib` or `pylatexenc` are missing.
+
+The summary CSV should include one row per circuit with:
+
+* input filename
+* qubit count
+* original depth
+* original operation counts
+* transpiled depth
+* transpiled operation counts
+* final CX count
+* output QASM filename
+* whether compilation succeeded or failed
+* error message if it failed
+
+Handle filenames with spaces safely. For example:
+
+```text
+Quantum Fourier Transform_15qubits_circuit0.qasm
+```
+
+should not break the script or produce messy output filenames. Sanitize output filenames into safe names.
+
+Please include helpful comments, but keep the code clean and readable.
+
+Return the full `compile_falcon27.py` code in one Python code block, then briefly explain how to run it.
+

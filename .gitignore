@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+venv/
+.venv/
+geminiWorkHere/venv/
+
+# OS/editor
+.DS_Store
+.idea/
+.vscode/
+
+# Local transpilation outputs (large, regeneratable)
+**/falcon27_outputs*/
+**/falcon27_outputs_time_run*/
+
+# Baseline script generated artifacts
+graphedCircuit-*.png
+TranspiledCircuit-*.png
+finalCircuit-*.qasm
+finalCircuit-*.qasm.qasm
+
+# LaTeX build artifacts (keep .tex/.pdf)
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz

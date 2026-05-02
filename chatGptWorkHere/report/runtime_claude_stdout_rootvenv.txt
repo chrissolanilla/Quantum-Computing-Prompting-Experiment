@@ -1,0 +1,55 @@
+[*] Found 6 file(s) to process.
+[*] Output directory: /home/bustopher/quantumProjectPaper/claudeWorkHere/falcon27_outputs_time_run_rootvenv
+[*] CouplingMap built: 27 qubits, 56 directed edges.
+
+[*] Processing: 0_QFT5qubit.qasm
+    Qubits: 5  |  Depth: 33  |  Ops: barrier:13,crz:20,h:10,measure:5,p:5,u:1
+    [img] Could not save image (QuantumCircuit.draw() got an unexpected keyword argument 'title')
+    Transpiling …
+    Transpiled  |  Depth: 118  |  Ops: barrier:13,cx:62,measure:5,rz:69,sx:14,x:1  |  CX: 62
+    [img] Could not save image (QuantumCircuit.draw() got an unexpected keyword argument 'title')
+    [ok] Saved 0_QFT5qubit_transpiled.qasm
+
+[*] Processing: 1_QFT5qubit.qasm
+    Qubits: 5  |  Depth: 33  |  Ops: barrier:13,crz:20,h:10,measure:5,p:5,u:1
+    [img] Could not save image (QuantumCircuit.draw() got an unexpected keyword argument 'title')
+    Transpiling …
+    Transpiled  |  Depth: 118  |  Ops: barrier:13,cx:62,measure:5,rz:69,sx:14,x:1  |  CX: 62
+    [img] Could not save image (QuantumCircuit.draw() got an unexpected keyword argument 'title')
+    [ok] Saved 1_QFT5qubit_transpiled.qasm
+
+[*] Processing: Quantum Fourier Transform_10qubits_circuit0.qasm
+    Qubits: 10  |  Depth: 113  |  Ops: barrier:23,crz:90,h:20,measure:10,p:10,u:2
+    [img] Could not save image (QuantumCircuit.draw() got an unexpected keyword argument 'title')
+    Transpiling …
+    Transpiled  |  Depth: 585  |  Ops: barrier:23,cx:398,measure:10,rz:324,sx:100,x:11  |  CX: 398
+    [img] Could not save image (QuantumCircuit.draw() got an unexpected keyword argument 'title')
+    [ok] Saved Quantum_Fourier_Transform_10qubits_circuit0_transpiled.qasm
+
+[*] Processing: Quantum Fourier Transform_10qubits_circuit1.qasm
+    Qubits: 10  |  Depth: 113  |  Ops: barrier:23,crz:90,h:20,measure:10,p:10,u:4
+    [img] Could not save image (QuantumCircuit.draw() got an unexpected keyword argument 'title')
+    Transpiling …
+    Transpiled  |  Depth: 585  |  Ops: barrier:23,cx:398,measure:10,rz:324,sx:100,x:13  |  CX: 398
+    [img] Could not save image (QuantumCircuit.draw() got an unexpected keyword argument 'title')
+    [ok] Saved Quantum_Fourier_Transform_10qubits_circuit1_transpiled.qasm
+
+[*] Processing: Quantum Fourier Transform_15qubits_circuit0.qasm
+    Qubits: 15  |  Depth: 243  |  Ops: barrier:33,crz:210,h:30,measure:15,p:15,u:4
+    [img] Could not save image (QuantumCircuit.draw() got an unexpected keyword argument 'title')
+    Transpiling …
+    Transpiled  |  Depth: 1451  |  Ops: barrier:33,cx:1254,measure:15,rz:643,sx:137,x:28  |  CX: 1254
+    [img] Could not save image (QuantumCircuit.draw() got an unexpected keyword argument 'title')
+    [ok] Saved Quantum_Fourier_Transform_15qubits_circuit0_transpiled.qasm
+
+[*] Processing: Quantum Fourier Transform_15qubits_circuit1.qasm
+    Qubits: 15  |  Depth: 243  |  Ops: barrier:33,crz:210,h:30,measure:15,p:15,u:8
+    [img] Could not save image (QuantumCircuit.draw() got an unexpected keyword argument 'title')
+    Transpiling …
+    Transpiled  |  Depth: 1451  |  Ops: barrier:33,cx:1254,measure:15,rz:643,sx:137,x:32  |  CX: 1254
+    [img] Could not save image (QuantumCircuit.draw() got an unexpected keyword argument 'title')
+    [ok] Saved Quantum_Fourier_Transform_15qubits_circuit1_transpiled.qasm
+
+[summary] CSV written to falcon27_outputs_time_run_rootvenv/summary.csv
+
+[done] 6 succeeded, 0 failed out of 6 circuit(s).

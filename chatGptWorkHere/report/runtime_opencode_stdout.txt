@@ -1,0 +1,60 @@
+Falcon 27 heavy-hex transpilation
+Output folder: /home/bustopher/quantumProjectPaper/chatGptWorkHere/falcon27_outputs
+Basis gates: ['rz', 'sx', 'x', 'cx']
+Coupling edges: 28
+
+Circuit: Quantum Fourier Transform_10qubits_circuit0.qasm
+qubits: 10
+original depth: 113
+original op counts: {'crz': 90, 'barrier': 23, 'h': 20, 'p': 10, 'measure': 10, 'u': 2}
+transpiled depth: 1031
+transpiled op counts: {'rz': 905, 'cx': 438, 'sx': 435, 'x': 110, 'barrier': 23, 'measure': 10}
+CX after transpile: 438
+wrote: Quantum_Fourier_Transform_10qubits_circuit0__transpiled_falcon27.qasm
+
+Circuit: Quantum Fourier Transform_10qubits_circuit1.qasm
+qubits: 10
+original depth: 113
+original op counts: {'crz': 90, 'barrier': 23, 'h': 20, 'p': 10, 'measure': 10, 'u': 4}
+transpiled depth: 992
+transpiled op counts: {'rz': 872, 'sx': 414, 'cx': 400, 'x': 120, 'barrier': 23, 'measure': 10}
+CX after transpile: 400
+wrote: Quantum_Fourier_Transform_10qubits_circuit1__transpiled_falcon27.qasm
+
+Circuit: Quantum Fourier Transform_15qubits_circuit0.qasm
+qubits: 15
+original depth: 243
+original op counts: {'crz': 210, 'barrier': 33, 'h': 30, 'p': 15, 'measure': 15, 'u': 4}
+transpiled depth: 2687
+transpiled op counts: {'rz': 2459, 'sx': 1272, 'cx': 1172, 'x': 252, 'barrier': 33, 'measure': 15}
+CX after transpile: 1172
+wrote: Quantum_Fourier_Transform_15qubits_circuit0__transpiled_falcon27.qasm
+
+Circuit: Quantum Fourier Transform_15qubits_circuit1.qasm
+qubits: 15
+original depth: 243
+original op counts: {'crz': 210, 'barrier': 33, 'h': 30, 'p': 15, 'measure': 15, 'u': 8}
+transpiled depth: 2735
+transpiled op counts: {'rz': 2588, 'sx': 1349, 'cx': 1264, 'x': 241, 'barrier': 33, 'measure': 15}
+CX after transpile: 1264
+wrote: Quantum_Fourier_Transform_15qubits_circuit1__transpiled_falcon27.qasm
+
+Circuit: 0_QFT5qubit.qasm
+qubits: 5
+original depth: 33
+original op counts: {'crz': 20, 'barrier': 13, 'h': 10, 'p': 5, 'measure': 5, 'u': 1}
+transpiled depth: 175
+transpiled op counts: {'rz': 140, 'cx': 62, 'sx': 44, 'x': 39, 'barrier': 13, 'measure': 5}
+CX after transpile: 62
+wrote: 0_QFT5qubit__transpiled_falcon27.qasm
+
+Circuit: 1_QFT5qubit.qasm
+qubits: 5
+original depth: 33
+original op counts: {'crz': 20, 'barrier': 13, 'h': 10, 'p': 5, 'measure': 5, 'u': 1}
+transpiled depth: 173
+transpiled op counts: {'rz': 134, 'cx': 62, 'sx': 45, 'x': 29, 'barrier': 13, 'measure': 5}
+CX after transpile: 62
+wrote: 1_QFT5qubit__transpiled_falcon27.qasm
+
+All circuits processed: 6/6

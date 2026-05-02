@@ -1,0 +1,46 @@
+You are working inside my project directory:
+~/quantumProjectPaper
+I have existing code in graphCircuit.py that loads a QASM 3 file, draws the original circuit, transpiles it to IBM Q Yorktown, draws the transpiled circuit, and saves the final transpiled circuit as QASM.
+I now want you to make your own implementation for a larger IBM-style target: IBM Falcon 27-qubit heavy-hex hardware.
+Important files already in this directory:
+graphCircuit.py — my old Yorktown version. Use it as reference only.
+ibm27HeavyHexEdges.py — contains the Falcon 27 connectivity graph and basis gates. Import from this file instead of rewriting the graph manually.
+Six QFT benchmark circuits:
+Quantum Fourier Transform_10qubits_circuit0.qasm
+Quantum Fourier Transform_10qubits_circuit1.qasm
+Quantum Fourier Transform_15qubits_circuit0.qasm
+Quantum Fourier Transform_15qubits_circuit1.qasm
+0_QFT5qubit.qasm
+1_QFT5qubit.qasm
+Your task:
+Create a Python script that transpiles all six of these circuits to the Falcon 27 target hardware.
+You must work only inside your own directory:
+chatGptWorkHere/
+Do not edit files outside that directory except for reading input files from the parent project directory. If the directory does not exist, create it.
+Requirements:
+Create a new Python script inside chatGptWorkHere/.
+The script should load each of the six QASM files from the parent directory.
+The script should use the Falcon 27 coupling map and basis gates from ../ibm27HeavyHexEdges.py.
+The script should transpile each circuit using Qiskit’s transpile.
+Use optimization_level=3.
+Save an image of the original circuit.
+Save an image of the transpiled circuit.
+Save the transpiled circuit as a QASM 3 file.
+Print useful metrics for each circuit:
+original circuit depth
+original operation counts
+transpiled circuit depth
+transpiled operation counts
+number of qubits
+number of CX gates after transpilation
+Put all generated outputs in a clean output folder inside chatGptWorkHere/, such as:
+chatGptWorkHere/falcon27_outputs/
+Please make the filenames readable and safe. The input filenames have spaces, so make sure your output filenames do not break because of spaces.
+Do not rely on IBM Runtime or real IBM account access. This should be a local transpilation target using the provided coupling graph and basis gates.
+Before writing code, inspect ibm27HeavyHexEdges.py to see the exact variable names it provides.
+After writing the script, run it on the six circuits and confirm that the output files were created. If there are errors, fix them.
+At the end, give me a short summary of:
+what script you created
+how to run it
+what output folder it uses
+whether all six circuits transpiled successfully
